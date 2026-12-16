@@ -236,6 +236,7 @@ body.mob .sync{display:none}
 <div class="toast" id="toast" hidden></div>
 <div class="sync" id="sync" aria-live="polite"></div>
 
+<script src="imgdata.js"></script>
 <script>
 (function(){
 'use strict';
@@ -254,6 +255,7 @@ function midnight(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
 var toastT;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3200)}
 
 /* ---------- saved state (this browser only) ---------- */
+function IMG(p){var m=/^img\/(.+)\.jpg$/.exec(p||'');return m&&window.IMGDATA&&window.IMGDATA[m[1]]||p}
 var KEY='diary-2027-v1';
 var AFF0=['I commit. I rest on purpose. I come back.','The universe is always working in my favour.','I am a magnet to incredible opportunities.','I am radiant, and I am becoming who I am meant to be.','I ask for more.'];
 var S={pos:0,done:{},n:{},days:{},slots:{},pins:[],words:'',pinsInit:0,habits:[],affirm:null,manifest:null,script:'',love:null};
@@ -361,9 +363,9 @@ var L5=['1/1/5/4','1/4/3/7','3/4/5/7','5/1/7/3','5/3/7/7'];
 var ROT=['-1.6deg','1.4deg','-1deg','1.8deg','-1.2deg'];
 
 /* ---------- reusable bits ---------- */
-function photo(id,area,rot,contain){return h('figure',{class:'ph'+(contain?' contain':''),style:'grid-area:'+area+';--r:'+rot},h('img',{src:'img/'+id+'.jpg',alt:PHOTO[id]||'',draggable:'false'}))}
+function photo(id,area,rot,contain){return h('figure',{class:'ph'+(contain?' contain':''),style:'grid-area:'+area+';--r:'+rot},h('img',{src:IMG('img/'+id+'.jpg'),alt:PHOTO[id]||'',draggable:'false'}))}
 function slot(id,label,area,rot){
-  var src=S.slots[id]===null?null:(S.slots[id]||(DEF[id]?'img/'+DEF[id]+'.jpg':null));
+  var src=S.slots[id]===null?null:(S.slots[id]||(DEF[id]?IMG('img/'+DEF[id]+'.jpg'):null));
   var inp=h('input',{type:'file',accept:'image/*',hidden:true,onchange:function(e){var f=e.target.files[0];if(f)loadImage(f,function(d){S.slots[id]=d;saveNow();rerender()})}});
   var el=h('figure',{class:'slot'+(src?' has':''),style:'grid-area:'+area+';--r:'+rot,tabindex:'0',role:'button','aria-label':src?'Change photo: '+label:'Add a photo: '+label,
     onclick:function(e){if(e.target.classList.contains('x'))return;inp.click()},
@@ -400,7 +402,7 @@ var SPREADS=[
     h('p',{class:'lede'},'Placed, stronger, calm, and still a child at heart.'),
     h('div',{class:'big',style:'margin-top:calc(var(--u)*2.2)'},'2027'),
     daysLine(),
-    h('figure',{class:'ph',style:'position:absolute;right:calc(var(--u)*3.6);bottom:calc(var(--u)*3.6);width:calc(var(--u)*17);--r:3deg'},h('img',{src:'img/vb2027.jpg',alt:PHOTO.vb2027,style:'height:auto'}))]},
+    h('figure',{class:'ph',style:'position:absolute;right:calc(var(--u)*3.6);bottom:calc(var(--u)*3.6);width:calc(var(--u)*17);--r:3deg'},h('img',{src:IMG('img/vb2027.jpg'),alt:PHOTO.vb2027,style:'height:auto'}))]},
   R:function(){return [h('p',{class:'kick'},'Inside'),h('h2',{class:'h2'},'Turn the page, ',h('span',{class:'rose'},'not the scroll')),
     h('ul',{class:'toc'},SPREADS.slice(1).map(function(s,i){return h('li',null,h('button',{type:'button',onclick:function(){goSpread(i+1)}},h('span',null,s.title||s.tab),h('small',null,'p. '+(2*(i+1)+1))))})),
     h('p',{class:'note'},'I commit, I rest on purpose, and I come back.')]}},
@@ -559,7 +561,7 @@ function pinPage(off){
   for(var i=0;i<6;i++){(function(idx){
     var p=S.pins[idx];
     if(p){var cap=h('input',{class:'line',value:p.c||'',placeholder:'a few words','aria-label':'Caption',style:'font-size:calc(var(--u)*1.7);position:absolute;left:calc(var(--u)*.5);right:calc(var(--u)*.5);bottom:calc(var(--u)*.4);width:auto;border:0;text-align:center;color:#0A3323;background:transparent',oninput:function(e){p.c=e.target.value;save()}});
-      g.append(h('figure',{class:'ph',style:'--r:'+ROT[idx%5]+';padding-bottom:calc(var(--u)*3)'},h('img',{src:p.d,alt:p.c||'Pinned photo'}),cap,h('button',{class:'x',type:'button','aria-label':'Remove photo',style:'opacity:1',onclick:function(){S.pins.splice(idx,1);saveNow();rerender(true)}},'×')))}
+      g.append(h('figure',{class:'ph',style:'--r:'+ROT[idx%5]+';padding-bottom:calc(var(--u)*3)'},h('img',{src:IMG(p.d),alt:p.c||'Pinned photo'}),cap,h('button',{class:'x',type:'button','aria-label':'Remove photo',style:'opacity:1',onclick:function(){S.pins.splice(idx,1);saveNow();rerender(true)}},'×')))}
     else if(idx===S.pins.length){var inp=h('input',{type:'file',accept:'image/*',hidden:true,onchange:function(e){var f=e.target.files[0];if(f)loadImage(f,function(d){S.pins.push({d:d,c:''});saveNow();rerender(true)})}});
       g.append(h('figure',{class:'slot',style:'--r:0deg',tabindex:'0',role:'button','aria-label':'Pin a photo',onclick:function(){inp.click()},onkeydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}}},h('div',null,h('b',null,'Pin a photo'),h('small',null,'Anything that feels like 2027')),inp))}
     })(off+i)}
