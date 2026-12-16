@@ -209,6 +209,12 @@ body.mob .sync{display:none}
 .line.won{text-decoration:line-through;opacity:.6}
 .prow{display:grid;grid-template-columns:calc(var(--u)*1.9) calc(var(--u)*8) 1fr;gap:calc(var(--u)*.8);align-items:center}
 .ppl{display:grid;gap:calc(var(--u)*.5)}
+
+#pages:empty::before{content:"Opening your diary…";position:absolute;inset:0;display:grid;place-items:center;font:italic 400 calc(var(--u)*2.4)/1 var(--serif);color:var(--moss)}
+.jump{display:flex;gap:calc(var(--u)*.8);margin:calc(var(--u)*.7) 0 calc(var(--u)*.2)}
+.jsel,.jdate{background:rgba(16,86,102,.28);color:var(--beige);border:1px solid rgba(247,244,213,.3);border-radius:calc(var(--u)*.5);padding:calc(var(--u)*.5) calc(var(--u)*.8);font:500 max(12px,calc(var(--u)*1.05))/1.2 var(--sans);min-width:0}
+.jsel{flex:1}.jsel option{background:#0A3323;color:#F7F4D5}
+.jdate{color-scheme:dark}
 </style>
 </head>
 <body>
@@ -355,14 +361,14 @@ var L5=['1/1/5/4','1/4/3/7','3/4/5/7','5/1/7/3','5/3/7/7'];
 var ROT=['-1.6deg','1.4deg','-1deg','1.8deg','-1.2deg'];
 
 /* ---------- reusable bits ---------- */
-function photo(id,area,rot,contain){return h('figure',{class:'ph'+(contain?' contain':''),style:'grid-area:'+area+';--r:'+rot},h('img',{src:'img/'+id+'.jpg',alt:PHOTO[id]||'',draggable:'false'}))}
+function photo(id,area,rot,contain){return h('figure',{class:'ph'+(contain?' contain':''),style:'grid-area:'+area+';--r:'+rot},h('img',{src:'img/'+id+'.jpg',alt:PHOTO[id]||'',draggable:'false',loading:'lazy',decoding:'async'}))}
 function slot(id,label,area,rot){
   var src=S.slots[id]===null?null:(S.slots[id]||(DEF[id]?'img/'+DEF[id]+'.jpg':null));
   var inp=h('input',{type:'file',accept:'image/*',hidden:true,onchange:function(e){var f=e.target.files[0];if(f)loadImage(f,function(d){S.slots[id]=d;saveNow();rerender()})}});
   var el=h('figure',{class:'slot'+(src?' has':''),style:'grid-area:'+area+';--r:'+rot,tabindex:'0',role:'button','aria-label':src?'Change photo: '+label:'Add a photo: '+label,
     onclick:function(e){if(e.target.classList.contains('x'))return;inp.click()},
     onkeydown:function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}}});
-  if(src){add(el,[h('img',{src:src,alt:label}),h('button',{class:'x',type:'button','aria-label':'Remove photo',onclick:function(e){e.stopPropagation();S.slots[id]=null;saveNow();rerender()}},'×')])}
+  if(src){add(el,[h('img',{src:src,alt:label,loading:'lazy',decoding:'async'}),h('button',{class:'x',type:'button','aria-label':'Remove photo',onclick:function(e){e.stopPropagation();S.slots[id]=null;saveNow();rerender()}},'×')])}
   else add(el,h('div',null,h('b',null,label),h('small',null,'Add your photo')));
   add(el,inp);return el}
 function collage(items,top){
@@ -483,10 +489,20 @@ function todayLeft(){
   var isToday=curDay===key(new Date());
   var y0=new Date(2027,0,1),lab=dt.getFullYear()===2027?'Page '+(daysBetween(y0,dt)+1)+' of 365':(dt<y0?daysBetween(dt,y0)+' days until page 1':'After the last page');
   return [sym('diya','top:calc(var(--u)*2.2)'),h('p',{class:'kick',style:'margin-bottom:calc(var(--u)*.7)'},lab),h('div',{class:'dnav'},h('button',{class:'step',type:'button','aria-label':'Previous day',onclick:function(){shift(-1)}},'‹'),h('div',{class:'date'},fmt),isToday?null:h('button',{class:'today',type:'button',onclick:function(){curDay=key(new Date());rerender(true)}},'Today'),h('button',{class:'step',type:'button','aria-label':'Next day',onclick:function(){shift(1)}},'›')),
+   dayJump(),
    h('div',{class:'sec'},h('span',{class:'sub'},'How I feel'),h('div',{class:'moods'},MOODS.map(function(m,i){return h('button',{type:'button','aria-pressed':d.mood===i?'true':'false',onclick:function(){d.mood=(d.mood===i?-1:i);saveNow();rerender(true)}},m)}))),
    h('div',{class:'sec'},h('span',{class:'sub'},'Three things that matter today'),h('div',{class:'top3'},d.top.map(function(t,i){return h('div',{class:'row'},checkBox('t'+i,!!t.d,function(){t.d=t.d?0:1;saveNow();rerender(true)}),h('input',{class:'line',value:t.t,placeholder:'…','aria-label':'Priority '+(i+1),oninput:function(e){t.t=e.target.value;save()}}))}))),
    h('div',{class:'sec'},h('span',{class:'sub'},'The small things that make it a good day'),h('div',{class:'habits'},habitNodes(d))),
    h('div',{class:'sec'},h('span',{class:'sub'},'Something I let go of today'),h('input',{class:'line',value:d.letgo,placeholder:'…','aria-label':'Something I let go of',oninput:function(e){d.letgo=e.target.value;save()}})),h('div',{class:'big',style:'position:absolute;left:calc(var(--u)*3.6);right:calc(var(--u)*3.6);bottom:calc(var(--u)*4);font-size:calc(var(--u)*3.6);line-height:1'},'One page a day is enough.')]}
+function dayJump(){
+  var nowK=key(new Date()),tm=new Date();tm.setDate(tm.getDate()+1);var tmK=key(tm),set={};
+  Object.keys(S.days).forEach(function(k){if(!isBlank(S.days[k]))set[k]=1});set[nowK]=1;set[tmK]=1;set[curDay]=1;
+  var keys=Object.keys(set).sort().reverse(),sel=h('select',{class:'jsel','aria-label':'Jump to a day',onchange:function(e){if(e.target.value){curDay=e.target.value;rerender(true)}}});
+  keys.forEach(function(k){var d=S.days[k],dt=parse(k),txt=d?String(d.diary||d.proud||d.letgo||'').replace(/\s+/g,' ').trim().slice(0,28):'';
+    var lab=dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+(k===nowK?' · today':k===tmK?' · tomorrow':'')+(d&&!isBlank(d)?'  ✎ '+txt:'');
+    var o=h('option',{value:k},lab);if(k===curDay)o.selected=true;sel.append(o)});
+  var di=h('input',{type:'date',class:'jdate','aria-label':'Pick any date',value:curDay,onchange:function(e){if(e.target.value){curDay=e.target.value;rerender(true)}}});
+  return h('div',{class:'jump'},sel,di)}
 function dayPic(d){
   var inp=h('input',{type:'file',accept:'image/*',hidden:true,onchange:function(e){var f=e.target.files[0];if(f)loadImage(f,function(u){d.pic=u;saveNow();rerender(true)})}});
   var el=h('figure',{class:'slot dpic'+(d.pic?' has':''),style:'--r:-1.5deg',tabindex:'0',role:'button','aria-label':d.pic?'Change today’s picture':'Add a picture from today',
@@ -600,6 +616,11 @@ $('#lo').addEventListener('click',function(){fetch('/api/logout',{method:'POST',
 $('#exp').addEventListener('click',function(){saveNow();var b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='diary-2027-backup-'+key(new Date())+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)});
 $('#imp').addEventListener('click',function(){$('#impf').click()});
 $('#impf').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){try{var o=JSON.parse(fr.result);Object.keys(S).forEach(function(k){if(o[k]!==undefined)S[k]=o[k]});saveNow();$('#dlg').close();renderPages();toast('Backup loaded.')}catch(err){toast('That file is not a diary backup.')}};fr.readAsText(f)});
+function prefetch(){var u=[];Object.keys(PHOTO).forEach(function(k){u.push('img/'+k+'.jpg')});Object.keys(DEF).forEach(function(k){u.push('img/'+DEF[k]+'.jpg')});DEFPINS.forEach(function(x){u.push('img/'+x[0]+'.jpg')});
+  var seen={},q=u.filter(function(x){return seen[x]?0:(seen[x]=1)}),i=0;
+  function next(){if(i>=q.length)return;var im=new Image();im.onload=im.onerror=function(){setTimeout(next,60)};im.src=q[i++]}
+  next();next()}
+window.addEventListener('load',function(){(window.requestIdleCallback||function(f){setTimeout(f,1200)})(prefetch)});
 boot(function(){buildTabs();addEventListener('resize',size);size();
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!turning)renderPages()})});
 window.__diary={goSpread:goSpread,S:S,turn:turn};
