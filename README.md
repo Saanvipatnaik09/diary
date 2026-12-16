@@ -10,7 +10,17 @@ A private 365-page diary. Express, one password (optional), and storage that ada
 Open http://localhost:3000. No password by default. Add one with `DIARY_PASSWORD="something-long" npm start`.
 Needs Node 22.13 or newer (`node -v`). Your entries and photos are in the `data/` folder: back it up.
 
-## Put it online for free (Vercel)
+
+## Put it online for free (Cloudflare Workers)
+1. Push this folder to a private GitHub repo.
+2. dash.cloudflare.com > Compute > Workers & Pages > Create application > import the repo. Leave build command empty, deploy command `npx wrangler deploy`.
+3. The first deploy creates the free D1 database by itself (the `DB` binding in `wrangler.jsonc`).
+4. Worker > Settings > Variables and Secrets: add two **Secrets**, `DIARY_PASSWORD` (8+ characters) and `SESSION_SECRET` (about 40 random characters).
+5. Open the `*.workers.dev` link and log in.
+If step 3 complains about the database: create one under Storage & databases > D1, then in `wrangler.jsonc` write
+`"d1_databases": [{ "binding": "DB", "database_name": "diary", "database_id": "PASTE_ID" }]`, commit and push.
+
+## Or Vercel (needs a free Upstash Redis)
 Do this once. Takes about 10 minutes.
 
 1. Make a free account at vercel.com (Hobby plan, no card).
